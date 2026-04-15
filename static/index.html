@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Language Learning Coach</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>AI Language Learning Coach</h1>
+            <p>Personalized language study plans powered by Google Gemini AI</p>
+        </header>
+
+        <main>
+            <div class="form-section single-flow">
+                <h2>Build a Learning Plan</h2>
+                <form id="predictForm">
+                    <div class="form-group">
+                        <label for="learningGoals">Learning Goals:</label>
+                        <textarea
+                            id="learningGoals"
+                            name="learningGoals"
+                            rows="8"
+                            placeholder="Enter learning goals here. Include:&#10;- Why you want to learn the language&#10;- Deadline or exam date&#10;- Topics you need&#10;- Time per day/week&#10;- Preferred resources&#10;- Speaking practice needs"
+                            required
+                        ></textarea>
+                    </div>
+                    <div class="action-buttons">
+                        <button type="submit" class="btn-submit">Build Learning Plan</button>
+                        <button type="button" id="clearPredict" class="btn-clear">Clear</button>
+                    </div>
+                </form>
+            </div>
+
+            <div id="predictResult" class="result-section hidden">
+                <h3>Learning Plan:</h3>
+                <div id="predictOutput" class="output-box"></div>
+            </div>
+
+            <div id="loading" class="loading hidden">
+                <div class="spinner"></div>
+                <p>Coaching with AI...</p>
+            </div>
+        </main>
+
+        <footer>
+            <p>&copy; 2026 AI Language Learning Coach | Powered by Google Gemini AI</p>
+        </footer>
+    </div>
+
+    <script>
+        function formatResponse(text) {
+            return text
+                .replace(/\n/g, '<br>')
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                .replace(/^(\d+\.|##|###|-)/gm, '<span class="highlight">$1</span>');
+        }
+
+        document.getElementById('predictForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const learningGoals = document.getElementById('learningGoals').value;
+
+            if (!learningGoals.trim()) {
+                alert('Please enter learning goals');
+                return;
+            }
+
+            showLoading(true);
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ learning_goals: learningGoals })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    document.getElementById('predictOutput').innerHTML = formatResponse(data.prediction);
+                    document.getElementById('predictResult').classList.remove('hidden');
+                } else {
+                    alert('Error: ' + (data.error || 'Unknown error occurred'));
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error getting prediction: ' + error.message);
+            } finally {
+                showLoading(false);
+            }
+        });
+
+        function showLoading(show) {
+            const loading = document.getElementById('loading');
+            if (show) {
+                loading.classList.remove('hidden');
+            } else {
+                loading.classList.add('hidden');
+            }
+        }
+
+        function clearSection(formId, inputId, outputId, resultId) {
+            const form = document.getElementById(formId);
+            const input = document.getElementById(inputId);
+            const output = document.getElementById(outputId);
+            const result = document.getElementById(resultId);
+
+            form.reset();
+            input.value = '';
+            output.innerHTML = '';
+            result.classList.add('hidden');
+            input.focus();
+        }
+
+        document.getElementById('clearPredict').addEventListener('click', () => {
+            clearSection('predictForm', 'learningGoals', 'predictOutput', 'predictResult');
+        });
+    </script>
+</body>
+</html>
